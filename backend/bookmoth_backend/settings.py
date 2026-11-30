@@ -146,6 +146,14 @@ CORS_ALLOWED_ORIGINS = [
     for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
     if origin.strip()
 ]
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    pattern.strip()
+    for pattern in os.getenv(
+        "CORS_ALLOWED_ORIGIN_REGEXES",
+        r"^https://bookmoth(-[a-z0-9-]+)?\.vercel\.app$",
+    ).split(",")
+    if pattern.strip()
+]
 CORS_EXPOSE_HEADERS = ["Content-Disposition", "Content-Length"]
 
 # Production HTTPS & proxy security (active when DEBUG=False)
@@ -177,5 +185,5 @@ REST_FRAMEWORK = {
 # Bookmoth upstream HTTP politeness settings
 BOOKMOTH_CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "legal@bookmoth.example")
 BOOKMOTH_USER_AGENT = f"Bookmoth/1.0 (contact: {BOOKMOTH_CONTACT_EMAIL})"
-BOOKMOTH_PROVIDER_TIMEOUT_SECONDS = 5.0
+BOOKMOTH_PROVIDER_TIMEOUT_SECONDS = 8.0
 BOOKMOTH_MAX_DOWNLOAD_BYTES = 150 * 1024 * 1024  # 150 MB safety cap

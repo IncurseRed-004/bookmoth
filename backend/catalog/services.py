@@ -12,11 +12,18 @@ from django.core.cache import cache
 from django.db.models import F
 from rapidfuzz import fuzz
 
-from catalog.models import SearchLog
+from catalog.models import CuratedResource, SearchLog
 from catalog.providers import PROVIDER_REGISTRY
 from catalog.providers.base import BaseProvider, NormalizedResult
+from catalog.providers.curated import CuratedProvider
 from catalog.ranking import rank_and_deduplicate
 from catalog.suggestions import suggest_spell_correction
+
+CATEGORY_BROWSE_QUERIES = {
+    "book": "classic literature",
+    "comic": "golden age comics",
+    "paper": "machine learning",
+}
 
 
 def _make_cache_key(provider_slug: str, query: str, filters: dict[str, Any]) -> str:
@@ -140,6 +147,51 @@ def _results_are_weak(query: str, filtered: list[NormalizedResult]) -> bool:
     return top_sim < 62
 
 
+def _browse_category(
+    req_type: str,
+    filters: dict[str, Any],
+    sort_by: str,
+    page: int,
+    page_size: int,
+) -> dict[str, Any]:
+    """Return curated + representative results when browsing a category without a search query."""
+    if req_type == "webnovel":
+        items = PROVIDER_REGISTRY["webnovels"].search("", {"type": "webnovel"})
+        sources_status = {"webnovels": "ok"}
+    elif req_type == "textbook":
+        curated = CuratedProvider()
+        rows = CuratedResource.objects.filter(type="textbook", is_active=True)
+        items = [curated._to_normalized(r) for r in rows]
+        sources_status = {"curated": "ok"}
+    elif req_type == "comic":
+        curated = CuratedProvider()
+        rows = CuratedResource.objects.filter(type="comic", is_active=True)
+        curated_items = [curated._to_normalized(r) for r in rows]
+        ia_items, ia_status = _execute_parallel_search("golden age", {"type": "comic"})
+        items = rank_and_deduplicate("comics", curated_items + ia_items)
+        sources_status = {**ia_status, "curated": "ok"}
+    else:
+        fallback_q = CATEGORY_BROWSE_QUERIES.get(req_type, "science")
+        items, sources_status = _execute_parallel_search(fallback_q, filters)
+
+    filtered = [item for item in items if _matches_filters(item, filters)]
+    sorted_results = _apply_sort(filtered, sort_by)
+    total = len(sorted_results)
+    start = max(0, (page - 1) * page_size)
+    paginated = sorted_results[start : start + page_size]
+
+    return {
+        "query": "",
+        "original_query": None,
+        "corrected_query": None,
+        "results": [item.to_public_dict() for item in paginated],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "sources_status": sources_status,
+    }
+
+
 def search_all_providers(
     query: str,
     filters: dict[str, Any] | None = None,
@@ -151,7 +203,10 @@ def search_all_providers(
     """Query matching providers in parallel, rank/deduplicate, autocorrect weak queries, and paginate."""
     clean_query = query.strip()
     active_filters = filters or {}
+    req_type = (active_filters.get("type") or "").strip().lower()
     if not clean_query:
+        if req_type and req_type != "all":
+            return _browse_category(req_type, active_filters, sort_by, page, page_size)
         return {
             "query": "",
             "original_query": None,

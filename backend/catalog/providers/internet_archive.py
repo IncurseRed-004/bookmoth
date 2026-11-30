@@ -82,6 +82,8 @@ class InternetArchiveProvider(BaseProvider):
         req_type = (filters or {}).get("type")
         if req_type == "comic":
             ia_query = f"({query.strip()}) AND mediatype:texts AND collection:comics"
+        elif req_type == "textbook":
+            ia_query = f"({query.strip()}) AND mediatype:texts AND (subject:textbook OR title:textbook OR collection:opensource)"
         else:
             ia_query = f"({query.strip()}) AND mediatype:texts"
 
@@ -127,7 +129,12 @@ class InternetArchiveProvider(BaseProvider):
             else:
                 access = "read_online"
 
-            item_type = "comic" if "comics" in col_list or req_type == "comic" else "book"
+            if "comics" in col_list or req_type == "comic":
+                item_type = "comic"
+            elif req_type == "textbook":
+                item_type = "textbook"
+            else:
+                item_type = "book"
             lang_raw = doc.get("language") or "en"
             lang = (lang_raw[0] if isinstance(lang_raw, list) else str(lang_raw))[:2].lower()
 

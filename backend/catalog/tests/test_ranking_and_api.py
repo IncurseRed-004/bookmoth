@@ -134,3 +134,9 @@ def test_suggest_and_featured_endpoints():
     assert feat.status_code == 200
     assert len(feat.json()["classics"]) >= 1
     assert len(feat.json()["textbooks"]) >= 1
+
+    # Category browse with empty q
+    browse_tb = client.get("/api/search/?type=textbook")
+    assert browse_tb.status_code == 200 and browse_tb.json()["total"] >= 1
+    browse_wn = client.get("/api/search/?type=webnovel")
+    assert browse_wn.status_code == 200 and browse_wn.json()["total"] == 4

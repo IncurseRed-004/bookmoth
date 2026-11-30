@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import html as html_lib
 import re
 from typing import Any
@@ -101,30 +102,39 @@ class StandardEbooksProvider(BaseProvider):
             read_url=f"{self.BASE_URL}{path}",
         )
 
+    def _fetch_book_by_path(self, path: str) -> NormalizedResult | None:
+        item_cache_key = f"provider_item:{self.slug}:{path.lstrip('/')}"
+        cached = cache.get(item_cache_key)
+        if cached:
+            return cached
+        with self.make_client(timeout=6.0) as client:
+            book_resp = client.get(f"{self.BASE_URL}{path}")
+            if book_resp.status_code != 200:
+                return None
+            item = self._parse_book_page(path, book_resp.text)
+            if item:
+                cache.set(item_cache_key, item, timeout=self.cache_ttl_seconds)
+            return item
+
     def search(self, query: str, filters: dict[str, Any] | None = None) -> list[NormalizedResult]:
         if not query.strip():
             return []
 
-        with self.make_client(timeout=5.0) as client:
+        with self.make_client(timeout=6.0) as client:
             resp = client.get(f"{self.BASE_URL}/ebooks", params={"query": query.strip()})
             if resp.status_code != 200:
                 return []
-            paths = self._parse_search_html(resp.text)
+            paths = self._parse_search_html(resp.text)[:4]
 
-            results: list[NormalizedResult] = []
-            for path in paths[:4]:
-                item_cache_key = f"provider_item:{self.slug}:{path.lstrip('/')}"
-                cached = cache.get(item_cache_key)
-                if cached:
-                    results.append(cached)
-                    continue
-                book_resp = client.get(f"{self.BASE_URL}{path}")
-                if book_resp.status_code == 200:
-                    item = self._parse_book_page(path, book_resp.text)
-                    if item:
-                        cache.set(item_cache_key, item, timeout=self.cache_ttl_seconds)
-                        results.append(item)
-            return results
+        if not paths:
+            return []
+
+        results: list[NormalizedResult] = []
+        with ThreadPoolExecutor(max_workers=len(paths)) as pool:
+            for item in pool.map(self._fetch_book_by_path, paths):
+                if item:
+                    results.append(item)
+        return results
 
     def get_item(self, external_id: str) -> NormalizedResult | None:
         cache_key = f"provider_item:{self.slug}:{external_id}"

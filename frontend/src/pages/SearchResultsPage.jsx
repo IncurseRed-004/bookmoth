@@ -65,7 +65,7 @@ export default function SearchResultsPage() {
     queryKey: ["search", query, type, lang, format, yearRange, exact, sort],
     queryFn: () =>
       searchCatalog({ q: query, type, lang, format, yearFrom, yearTo, exact, sort }),
-    enabled: Boolean(query.trim()),
+    enabled: Boolean(query.trim() || (type && type !== "all")),
     staleTime: 1000 * 60 * 5,
   });
 
@@ -262,7 +262,10 @@ export default function SearchResultsPage() {
           )}
 
           <div className="text-sm text-[var(--bm-muted)]">
-            {data.total} {data.total === 1 ? "result" : "results"} for &ldquo;{data.query}&rdquo;
+            {data.total} {data.total === 1 ? "result" : "results"}
+            {data.query
+              ? ` for "${data.query}"`
+              : ` in ${CATEGORIES.find((c) => c.id === type)?.label || "Catalog"}`}
           </div>
 
           {data.results.length === 0 ? (

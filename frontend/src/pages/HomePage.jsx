@@ -24,7 +24,7 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { preferredFormat } = useFormatPreference();
 
-  const { data: featured } = useQuery({
+  const { data: featured, isError: featuredError } = useQuery({
     queryKey: ["featured-catalog"],
     queryFn: fetchFeatured,
     staleTime: 1000 * 60 * 30,
@@ -37,10 +37,23 @@ export default function HomePage() {
 
   const handleSubmit = (val) => {
     const trimmed = (val ?? query).trim();
-    if (!trimmed) return;
-    const params = new URLSearchParams({ q: trimmed });
+    if (!trimmed && selectedType === "all") return;
+    const params = new URLSearchParams();
+    if (trimmed) params.set("q", trimmed);
     if (selectedType !== "all") params.set("type", selectedType);
     navigate(`/search?${params.toString()}`);
+  };
+
+  const handleCategoryClick = (catId) => {
+    setSelectedType(catId);
+    const trimmed = query.trim();
+    if (trimmed) {
+      const params = new URLSearchParams({ q: trimmed });
+      if (catId !== "all") params.set("type", catId);
+      navigate(`/search?${params.toString()}`);
+    } else if (catId !== "all") {
+      navigate(`/search?type=${catId}`);
+    }
   };
 
   return (
@@ -67,7 +80,7 @@ export default function HomePage() {
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => setSelectedType(cat.id)}
+                  onClick={() => handleCategoryClick(cat.id)}
                   className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer border ${
                     active
                       ? "bg-[var(--bm-accent)] text-[#1F1B16] border-[var(--bm-accent)]"
@@ -81,6 +94,14 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {featuredError && (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-center text-sm text-amber-900 dark:text-amber-200">
+          Could not load featured books from the Bookmoth API. If deployed on Vercel, ensure{" "}
+          <code className="px-1">VITE_API_BASE_URL</code> and Render{" "}
+          <code className="px-1">CORS_ALLOWED_ORIGINS</code> are configured.
+        </div>
+      )}
 
       {/* Popular free classics */}
       {featured?.classics?.length > 0 && (

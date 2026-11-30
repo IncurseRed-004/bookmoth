@@ -8,10 +8,10 @@ from urllib.parse import quote_plus
 from catalog.providers.base import BaseProvider, DownloadResolution, NormalizedResult
 
 WEB_NOVEL_PLATFORMS = [
-    ("royalroad", "Royal Road", "https://www.royalroad.com/fictions/search?title={q}"),
-    ("wattpad", "Wattpad", "https://www.wattpad.com/search/{q}"),
-    ("wuxiaworld", "Wuxiaworld", "https://www.wuxiaworld.com/search?query={q}"),
-    ("webnovel", "Webnovel", "https://www.webnovel.com/search?keywords={q}"),
+    ("royalroad", "Royal Road", "https://www.royalroad.com/fictions/search?title={q}", "https://www.royalroad.com/fictions/best-rated"),
+    ("wattpad", "Wattpad", "https://www.wattpad.com/search/{q}", "https://www.wattpad.com/stories"),
+    ("wuxiaworld", "Wuxiaworld", "https://www.wuxiaworld.com/search?query={q}", "https://www.wuxiaworld.com/novels"),
+    ("webnovel", "Webnovel", "https://www.webnovel.com/search?keywords={q}", "https://www.webnovel.com/ranking/novel/all_time/power_rank"),
 ]
 
 
@@ -30,22 +30,21 @@ class WebNovelLinksProvider(BaseProvider):
 
     def search(self, query: str, filters: dict[str, Any] | None = None) -> list[NormalizedResult]:
         clean = query.strip()
-        if not clean:
-            return []
-
         req_type = (filters or {}).get("type", "").strip().lower()
         # Only surface platform link cards when browsing web novels (or explicit type=webnovel)
         # so normal book searches aren't diluted by generic outbound search links.
         if req_type != "webnovel":
             return []
 
-        encoded = quote_plus(clean)
+        encoded = quote_plus(clean) if clean else "browse"
         results: list[NormalizedResult] = []
-        for slug, platform_name, url_tpl in WEB_NOVEL_PLATFORMS:
+        for slug, platform_name, url_tpl, browse_url in WEB_NOVEL_PLATFORMS:
+            title = f"Search “{clean}” on {platform_name}" if clean else f"Browse {platform_name}"
+            read_url = url_tpl.format(q=encoded) if clean else browse_url
             results.append(
                 NormalizedResult(
                     id=f"{self.slug}:{slug}:{encoded[:40]}",
-                    title=f"Search “{clean}” on {platform_name}",
+                    title=title,
                     authors=[platform_name],
                     year=None,
                     language="en",
@@ -58,7 +57,7 @@ class WebNovelLinksProvider(BaseProvider):
                     formats=[],
                     download_available=False,
                     access="read_online",
-                    read_url=url_tpl.format(q=encoded),
+                    read_url=read_url,
                 )
             )
         return results

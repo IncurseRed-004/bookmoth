@@ -108,8 +108,10 @@ class GutendexProvider(BaseProvider):
         if lang:
             url += f"&languages={quote_plus(lang)}"
 
-        with self.make_client() as client:
+        with self.make_client(timeout=7.5) as client:
             resp = client.get(url)
+            if resp.status_code >= 500:
+                resp = client.get(url)
             resp.raise_for_status()
             payload = resp.json()
 
