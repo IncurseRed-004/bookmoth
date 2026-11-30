@@ -25,11 +25,11 @@ class DoabOpenBooksProvider(BaseProvider):
     name = "DOAB / OpenAlex Books"
     cache_ttl_seconds = 12 * 3600
     allowed_download_domains = ()  # External OA publishers vary; direct link only if OA PDF verified
-    supported_types = ("book", "textbook")
+    supported_types = ("book", "textbook", "paper")
 
     OPENALEX_URL = "https://api.openalex.org/works"
 
-    def _normalize_work(self, work: dict[str, Any]) -> NormalizedResult:
+    def _normalize_work(self, work: dict[str, Any], req_type: str = "") -> NormalizedResult:
         oa_id = (work.get("id") or "").split("/")[-1]
         title = (work.get("title") or "Untitled").strip()
         authors = [
@@ -46,9 +46,14 @@ class DoabOpenBooksProvider(BaseProvider):
         license_raw = best_oa.get("license") or "Open Access"
         license_label = license_raw.upper() if license_raw.startswith("cc-") else str(license_raw)
 
-        # Keep direct downloads strictly limited to verified open PDFs on safe HTTPS URLs.
         has_pdf = bool(pdf_url and str(pdf_url).startswith("https://"))
         formats = [{"type": "pdf", "size": None, "url": pdf_url}] if has_pdf else []
+        work_type = (work.get("type") or "").lower()
+        item_type = (
+            "paper"
+            if req_type == "paper" or work_type == "article"
+            else ("textbook" if req_type == "textbook" else "book")
+        )
 
         return NormalizedResult(
             id=f"{self.slug}:{oa_id}",
@@ -56,14 +61,14 @@ class DoabOpenBooksProvider(BaseProvider):
             authors=authors,
             year=year if isinstance(year, int) else None,
             language=lang or "en",
-            type="textbook",
+            type=item_type,  # type: ignore[arg-type]
             cover_url=None,
             description=None,
-            source_name="DOAB / Open Access Books",
+            source_name="DOAB / Open Access Books" if item_type != "paper" else "OpenAlex OA",
             license_label=license_label,
-            attribution=f"OpenAlex OA Books ({oa_id})",
+            attribution=f"OpenAlex OA ({oa_id})",
             formats=formats,
-            download_available=False,  # OA publisher domains vary; link safely via read_online unless allow-listed
+            download_available=False,
             access="read_online",
             read_url=pdf_url or landing_url,
         )
@@ -72,13 +77,15 @@ class DoabOpenBooksProvider(BaseProvider):
         if not query.strip():
             return []
 
+        req_type = ((filters or {}).get("type") or "").strip().lower()
+        oa_filter = "is_oa:true" if req_type == "paper" else "is_oa:true,type:book"
         params = {
             "search": query.strip(),
-            "filter": "is_oa:true,type:book",
+            "filter": oa_filter,
             "per-page": 15,
             "mailto": getattr(settings, "BOOKMOTH_CONTACT_EMAIL", "legal@bookmoth.example"),
         }
-        with self.make_client(timeout=5.0) as client:
+        with self.make_client(timeout=6.0) as client:
             resp = client.get(self.OPENALEX_URL, params=params)
             if resp.status_code != 200:
                 return []
@@ -86,7 +93,7 @@ class DoabOpenBooksProvider(BaseProvider):
 
         results: list[NormalizedResult] = []
         for w in works:
-            item = self._normalize_work(w)
+            item = self._normalize_work(w, req_type=req_type)
             cache.set(f"provider_item:{item.id}", item, timeout=self.cache_ttl_seconds)
             results.append(item)
         return results

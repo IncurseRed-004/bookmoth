@@ -5,16 +5,19 @@ import pytest
 
 from catalog.models import CuratedResource
 from catalog.providers.arxiv import ArxivProvider
+from catalog.providers.crossref import CrossrefProvider
 from catalog.providers.curated import CuratedProvider
 from catalog.providers.doab import DoabOpenBooksProvider
 from catalog.providers.doaj import DoajProvider
 from catalog.providers.gutendex import GutendexProvider
 from catalog.providers.internet_archive import InternetArchiveProvider
 from catalog.providers.manga import MangaManhwaProvider
+from catalog.providers.open_textbooks import OpenTextbookLibraryProvider
 from catalog.providers.openlibrary import OpenLibraryProvider
 from catalog.providers.pmc import PmcProvider
 from catalog.providers.standard_ebooks import StandardEbooksProvider
 from catalog.providers.webnovels import WebNovelLinksProvider
+from catalog.providers.wikimedia_commons import WikimediaCommonsProvider
 from catalog.providers.wikisource import WikisourceProvider
 
 
@@ -316,7 +319,9 @@ def test_pmc_doaj_doab_and_webnovels(monkeypatch):
     )
     monkeypatch.setattr(doab, "make_client", lambda **kw: doab_client)
     doab_res = doab.search("monograph")
-    assert len(doab_res) == 1 and doab_res[0].type == "textbook"
+    assert len(doab_res) == 1 and doab_res[0].type == "book"
+    doab_tb = doab.search("monograph", {"type": "textbook"})
+    assert len(doab_tb) == 1 and doab_tb[0].type == "textbook"
 
     # Web novels are strictly outbound-only and only appear on type=webnovel
     wn = WebNovelLinksProvider()
@@ -374,3 +379,84 @@ def test_manga_manhwa_and_wikisource(monkeypatch):
     monkeypatch.setattr(ws, "make_client", lambda **kw: ws_client)
     ws_res = ws.search("art of war")
     assert len(ws_res) == 1 and ws_res[0].source_name == "Wikisource"
+
+
+def test_open_textbooks_wikimedia_commons_and_crossref(monkeypatch):
+    # Open Textbook Library
+    otl = OpenTextbookLibraryProvider()
+    otl_client = MagicMock()
+    otl_client.__enter__.return_value = otl_client
+    otl_client.get.return_value = _mock_response(
+        200,
+        json_data={
+            "data": [
+                {
+                    "id": 99,
+                    "title": "Whitman Calculus",
+                    "copyright_year": 2018,
+                    "language": "eng",
+                    "license": "CC BY-NC-SA",
+                    "contributors": [{"first_name": "David", "last_name": "Guichard"}],
+                    "formats": [{"type": "PDF", "url": "https://example.edu/calc.pdf"}],
+                    "url": "https://open.umn.edu/opentextbooks/textbooks/whitman-calculus",
+                }
+            ]
+        },
+    )
+    monkeypatch.setattr(otl, "make_client", lambda **kw: otl_client)
+    otl_res = otl.search("calculus")
+    assert len(otl_res) == 1 and otl_res[0].source_name == "Open Textbook Library"
+
+    # Wikimedia Commons PDFs (direct download supported)
+    wc = WikimediaCommonsProvider()
+    wc_client = MagicMock()
+    wc_client.__enter__.return_value = wc_client
+    wc_client.get.return_value = _mock_response(
+        200,
+        json_data={
+            "query": {
+                "pages": {
+                    "777": {
+                        "title": "File:Pride_and_Prejudice_1813.pdf",
+                        "imageinfo": [
+                            {
+                                "url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Pride.pdf?utm_source=x",
+                                "mime": "application/pdf",
+                                "size": 102400,
+                            }
+                        ],
+                    }
+                }
+            }
+        },
+    )
+    monkeypatch.setattr(wc, "make_client", lambda **kw: wc_client)
+    wc_res = wc.search("pride")
+    assert len(wc_res) == 1 and wc_res[0].download_available is True
+    dl = wc.resolve_download("777", "pdf")
+    assert dl is not None and dl.url == "https://upload.wikimedia.org/wikipedia/commons/6/65/Pride.pdf"
+
+    # Crossref
+    cr = CrossrefProvider()
+    cr_client = MagicMock()
+    cr_client.__enter__.return_value = cr_client
+    cr_client.get.return_value = _mock_response(
+        200,
+        json_data={
+            "message": {
+                "items": [
+                    {
+                        "DOI": "10.1000/test-book",
+                        "title": ["Linear Algebra Done Right"],
+                        "type": "book",
+                        "author": [{"given": "Sheldon", "family": "Axler"}],
+                        "published": {"date-parts": [[2024]]},
+                        "publisher": "Springer",
+                    }
+                ]
+            }
+        },
+    )
+    monkeypatch.setattr(cr, "make_client", lambda **kw: cr_client)
+    cr_res = cr.search("linear algebra", {"type": "book"})
+    assert len(cr_res) == 1 and cr_res[0].source_name == "Crossref" and cr_res[0].type == "book"
