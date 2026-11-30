@@ -123,11 +123,11 @@ git remote add origin https://github.com/<your-username>/bookmoth.git
 git push -u origin main
 ```
 
-### Step 2: Deploy Backend + PostgreSQL on Render Free Tier (`bookmoth-api`)
+### Step 2: Deploy Backend on Render Free Tier (`bookmoth-api`)
 
 1. Sign in to [Render](https://dashboard.render.com/) and click **New +** → **Blueprint** → select your `bookmoth` GitHub repo → **Apply**.
-   - Free-tier notes: `render.yaml` uses `plan: free` for both `bookmoth-api` (512 MB RAM, `--workers 1 --threads 4` so in-memory caching is shared and stays lightweight) and `bookmoth-db`.
-   - Render's free PostgreSQL database expires after 30 days (and accounts are limited to 1 free DB). For a permanent free PostgreSQL database, create a free DB on [Neon](https://neon.tech/) or [Supabase](https://supabase.com/) and set its connection string as `DATABASE_URL` in Render (leaving `REDIS_URL` blank to use `LocMemCache` for free).
+   - Free-tier notes: `render.yaml` deploys `bookmoth-api` (`plan: free`, 512 MB RAM, `--workers 1 --threads 4`) without creating a duplicate Render free PostgreSQL database (Render allows only 1 active free DB per account).
+   - With `DATABASE_URL` left blank, `./build.sh` migrates and seeds `CuratedResource` cleanly so the app works immediately. For persistent cloud PostgreSQL at \$0, create a free DB on [Neon](https://neon.tech/) or [Supabase](https://supabase.com/) (or reuse your existing Render Postgres DB) and paste its URL into `DATABASE_URL` in Render → **Environment**.
 2. If configuring manually without Blueprint:
    - **Name**: `bookmoth-api`
    - **Root Directory**: `backend`

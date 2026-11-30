@@ -1,9 +1,3 @@
-databases:
-  - name: bookmoth-db
-    plan: free
-    databaseName: bookmoth
-    user: bookmoth
-
 services:
   - type: web
     name: bookmoth-api
@@ -26,7 +20,6 @@ services:
         value: "legal@bookmoth.example"
       - key: PYTHON_VERSION
         value: "3.13.7"
+      # Blank uses seeded SQLite automatically; paste a free Neon/Supabase/Postgres URL anytime.
       - key: DATABASE_URL
-        fromDatabase:
-          name: bookmoth-db
-          property: connectionString
+        value: ""
