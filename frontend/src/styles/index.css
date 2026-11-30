@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --bm-bg: #FAF8F5;
+    --bm-surface: #FFFFFF;
+    --bm-ink: #1F1B16;
+    --bm-muted: #6B6257;
+    --bm-border: #E8E1D6;
+    --bm-accent: #E0A458;
+    --bm-accent-hover: #CF9040;
+  }
+
+  .dark {
+    --bm-bg: #141210;
+    --bm-surface: #1D1A16;
+    --bm-ink: #F5F1EB;
+    --bm-muted: #A69D91;
+    --bm-border: #2F2A24;
+    --bm-accent: #E0A458;
+    --bm-accent-hover: #ECA956;
+  }
+
+  body {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background-color: var(--bm-bg);
+    color: var(--bm-ink);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+.font-wordmark {
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+@keyframes moth-flutter {
+  0%, 100% {
+    transform: scaleX(1) translateY(0);
+  }
+  50% {
+    transform: scaleX(0.84) translateY(-1.5px);
+  }
+}
+
+.animate-moth-flutter {
+  animation: moth-flutter 0.85s ease-in-out infinite;
+  transform-origin: center;
+}
