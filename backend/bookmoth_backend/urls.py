@@ -19,7 +19,27 @@ def health_check(request):
     )
 
 
+@api_view(["GET"])
+@throttle_classes([])
+def api_root(request):
+    """Friendly root landing response so visiting `/` directly confirms the API is live."""
+    return Response(
+        {
+            "status": "ok",
+            "service": "bookmoth-api",
+            "tagline": "Find any free book. Legally.",
+            "endpoints": {
+                "health": "/api/health/",
+                "featured": "/api/featured/",
+                "search": "/api/search/?q=calculus",
+                "suggest": "/api/suggest/?q=pride",
+            },
+        }
+    )
+
+
 urlpatterns = [
+    path("", api_root, name="api-root"),
     path("admin/", admin.site.urls),
     path("api/health/", health_check, name="health-check"),
     path("api/", include("catalog.urls")),
