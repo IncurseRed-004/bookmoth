@@ -1,0 +1,32 @@
+databases:
+  - name: bookmoth-db
+    plan: free
+    databaseName: bookmoth
+    user: bookmoth
+
+services:
+  - type: web
+    name: bookmoth-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn bookmoth_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120"
+    healthCheckPath: /api/health/
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://bookmoth.vercel.app"
+      - key: CONTACT_EMAIL
+        value: "legal@bookmoth.example"
+      - key: PYTHON_VERSION
+        value: "3.13.7"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bookmoth-db
+          property: connectionString
