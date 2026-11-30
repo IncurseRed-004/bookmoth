@@ -218,9 +218,14 @@ export default function SearchResultsPage() {
       {/* Loading state with moth flutter + skeletons */}
       {isLoading && (
         <div className="space-y-6 py-4">
-          <div className="flex items-center justify-center gap-3 text-sm text-[var(--bm-muted)]">
-            <MothLogo size={28} flutter showWordmark={false} />
-            <span>Searching legal libraries across the web...</span>
+          <div className="flex flex-col items-center justify-center gap-1.5 text-sm text-[var(--bm-muted)]">
+            <div className="flex items-center gap-3">
+              <MothLogo size={28} flutter showWordmark={false} />
+              <span>Searching legal libraries across the web...</span>
+            </div>
+            <span className="text-xs opacity-80">
+              First request on free hosting may take ~30s while the API wakes up.
+            </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[1, 2, 3, 4].map((n) => (

@@ -123,15 +123,16 @@ git remote add origin https://github.com/<your-username>/bookmoth.git
 git push -u origin main
 ```
 
-### Step 2: Deploy Backend + PostgreSQL on Render (`bookmoth-api`)
+### Step 2: Deploy Backend + PostgreSQL on Render Free Tier (`bookmoth-api`)
 
-1. Sign in to [Render](https://dashboard.render.com/) and click **New +** → **Blueprint** (to use `render.yaml`) **or** **New +** → **Web Service**.
-2. Connect your GitHub `bookmoth` repository.
-3. If configuring manually:
+1. Sign in to [Render](https://dashboard.render.com/) and click **New +** → **Blueprint** → select your `bookmoth` GitHub repo → **Apply**.
+   - Free-tier notes: `render.yaml` uses `plan: free` for both `bookmoth-api` (512 MB RAM, `--workers 1 --threads 4` so in-memory caching is shared and stays lightweight) and `bookmoth-db`.
+   - Render's free PostgreSQL database expires after 30 days (and accounts are limited to 1 free DB). For a permanent free PostgreSQL database, create a free DB on [Neon](https://neon.tech/) or [Supabase](https://supabase.com/) and set its connection string as `DATABASE_URL` in Render (leaving `REDIS_URL` blank to use `LocMemCache` for free).
+2. If configuring manually without Blueprint:
    - **Name**: `bookmoth-api`
    - **Root Directory**: `backend`
    - **Build Command**: `./build.sh`
-   - **Start Command**: `gunicorn bookmoth_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120`
+   - **Start Command**: `gunicorn bookmoth_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120`
 4. Create a Render **PostgreSQL** database (`bookmoth-db`) and link its `Internal Database URL` as `DATABASE_URL`.
 5. Set environment variables on `bookmoth-api`:
    - `SECRET_KEY` (generate random)
