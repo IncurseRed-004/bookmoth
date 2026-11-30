@@ -61,7 +61,7 @@ def test_download_proxy_enforces_size_limit_and_streams_cleanly():
     # 1. Oversized file returns 413
     oversized_resp = MagicMock()
     oversized_resp.status_code = 200
-    oversized_resp.headers = {"content-length": str(500 * 1024 * 1024), "content-type": "application/epub+zip"}
+    oversized_resp.headers = {"content-length": str(600 * 1024 * 1024), "content-type": "application/epub+zip"}
     fake_http = MagicMock()
 
     with (

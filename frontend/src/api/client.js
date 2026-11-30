@@ -65,7 +65,7 @@ export async function downloadBookFile({ itemId, format, fallbackTitle, onProgre
   const response = await apiClient.get(`/api/download/${itemId}/`, {
     params,
     responseType: "blob",
-    timeout: 60000,
+    timeout: 300000,
     onDownloadProgress: (progressEvent) => {
       if (!onProgress) return;
       if (progressEvent.total) {

@@ -162,7 +162,10 @@ def download_item(request, item_id: str):
                 upstream_resp.close()
                 client.close()
                 return Response(
-                    {"detail": "File exceeds maximum allowed download size."}, status=413
+                    {
+                        "detail": f"File exceeds maximum allowed download size ({max_bytes // (1024 * 1024)} MB)."
+                    },
+                    status=413,
                 )
 
         ext = resolution.filename.rsplit(".", 1)[-1] if "." in resolution.filename else ""
