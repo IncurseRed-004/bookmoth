@@ -8,7 +8,9 @@ const SOURCE_CREDITS = [
   { name: "PubMed Central", scope: "Open-access biomedical literature (PDF)" },
   { name: "DOAJ & OpenAlex Books", scope: "Open-access academic journals and monographs" },
   { name: "MIT OpenCourseWare & Open Textbook Library", scope: "Open courseware and textbooks" },
+  { name: "Wikisource", scope: "Public-domain and CC BY-SA historical texts and books" },
   { name: "Comic Book Plus & Digital Comic Museum", scope: "Public-domain Golden Age comics (free account noted where required)" },
+  { name: "MANGA Plus, WEBTOON, Tapas, Tappytoon & VIZ (via AniList metadata)", scope: "Official licensed English-translated manga & manhwa read-online links" },
   { name: "Khan Academy, Royal Road, Wattpad, Wuxiaworld, Webnovel", scope: "Outbound read/learn-online links only (no scraping or downloads)" },
 ];
 

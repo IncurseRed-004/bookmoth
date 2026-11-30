@@ -81,6 +81,42 @@ POPULAR_CLASSICS = [
         "read_url": "https://standardebooks.org/ebooks/herman-melville/moby-dick",
         "badge": "Popular classic",
     },
+    {
+        "id": "standard_ebooks:ebooks/arthur-conan-doyle/the-adventures-of-sherlock-holmes",
+        "title": "The Adventures of Sherlock Holmes",
+        "authors": ["Arthur Conan Doyle"],
+        "year": 1892,
+        "language": "en",
+        "type": "book",
+        "cover_url": "https://standardebooks.org/images/covers/arthur-conan-doyle_the-adventures-of-sherlock-holmes-cover.jpg",
+        "description": "Twelve classic detective mysteries featuring Sherlock Holmes and Dr. Watson.",
+        "source_name": "Standard Ebooks",
+        "license_label": "Public Domain (CC0 Typography)",
+        "attribution": "Standard Ebooks / Project Gutenberg",
+        "formats": [{"type": "epub", "size": None}, {"type": "azw3", "size": None}, {"type": "kepub", "size": None}],
+        "download_available": True,
+        "access": "direct",
+        "read_url": "https://standardebooks.org/ebooks/arthur-conan-doyle/the-adventures-of-sherlock-holmes",
+        "badge": "Popular classic",
+    },
+    {
+        "id": "standard_ebooks:ebooks/charlotte-bronte/jane-eyre",
+        "title": "Jane Eyre",
+        "authors": ["Charlotte Bronte"],
+        "year": 1847,
+        "language": "en",
+        "type": "book",
+        "cover_url": "https://standardebooks.org/images/covers/charlotte-bronte_jane-eyre-cover.jpg",
+        "description": "Charlotte Bronte's enduring gothic romance and coming-of-age classic.",
+        "source_name": "Standard Ebooks",
+        "license_label": "Public Domain (CC0 Typography)",
+        "attribution": "Standard Ebooks / Project Gutenberg",
+        "formats": [{"type": "epub", "size": None}, {"type": "azw3", "size": None}, {"type": "kepub", "size": None}],
+        "download_available": True,
+        "access": "direct",
+        "read_url": "https://standardebooks.org/ebooks/charlotte-bronte/jane-eyre",
+        "badge": "Popular classic",
+    },
 ]
 
 
@@ -90,7 +126,7 @@ def featured_catalog(request):
     curated_provider = CuratedProvider()
     openstax_rows = CuratedResource.objects.filter(
         source_slug="openstax", is_active=True
-    ).order_by("id")[:4]
+    ).order_by("id")[:6]
     textbooks = [curated_provider._to_normalized(r).to_public_dict() for r in openstax_rows]
 
     return Response(

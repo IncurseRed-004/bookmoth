@@ -90,7 +90,7 @@ class InternetArchiveProvider(BaseProvider):
         params = (
             f"q={quote_plus(ia_query)}"
             "&fl[]=identifier,title,creator,year,format,licenseurl,mediatype,collection,language"
-            "&rows=15&output=json"
+            "&rows=25&output=json"
         )
         url = f"{self.SEARCH_URL}?{params}"
 

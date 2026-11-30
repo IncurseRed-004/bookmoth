@@ -10,10 +10,12 @@ from catalog.providers.doab import DoabOpenBooksProvider
 from catalog.providers.doaj import DoajProvider
 from catalog.providers.gutendex import GutendexProvider
 from catalog.providers.internet_archive import InternetArchiveProvider
+from catalog.providers.manga import MangaManhwaProvider
 from catalog.providers.openlibrary import OpenLibraryProvider
 from catalog.providers.pmc import PmcProvider
 from catalog.providers.standard_ebooks import StandardEbooksProvider
 from catalog.providers.webnovels import WebNovelLinksProvider
+from catalog.providers.wikisource import WikisourceProvider
 
 
 def _mock_response(status_code=200, json_data=None, text_data=""):
@@ -322,3 +324,53 @@ def test_pmc_doaj_doab_and_webnovels(monkeypatch):
     wn_res = wn.search("shadow", {"type": "webnovel"})
     assert len(wn_res) == 4
     assert all(r.download_available is False and r.access == "read_online" for r in wn_res)
+
+
+def test_manga_manhwa_and_wikisource(monkeypatch):
+    # Manga / Manhwa via AniList + official publisher links
+    mm = MangaManhwaProvider()
+    mm_client = MagicMock()
+    mm_client.__enter__.return_value = mm_client
+    mm_client.post.return_value = _mock_response(
+        200,
+        json_data={
+            "data": {
+                "Page": {
+                    "media": [
+                        {
+                            "id": 105398,
+                            "countryOfOrigin": "KR",
+                            "title": {"english": "Solo Leveling", "romaji": "Na Honjaman Level Up"},
+                            "startDate": {"year": 2018},
+                            "coverImage": {"large": "https://img.example/sl.jpg"},
+                            "description": "Action manhwa.",
+                            "staff": {"nodes": [{"name": {"full": "Chugong"}}]},
+                            "externalLinks": [
+                                {"site": "Tappytoon", "url": "https://www.tappytoon.com/en/book/solo-leveling-official"},
+                                {"site": "Unofficial", "url": "https://pirate.example/sl"},
+                            ],
+                        }
+                    ]
+                }
+            }
+        },
+    )
+    monkeypatch.setattr(mm, "make_client", lambda **kw: mm_client)
+    kr_res = mm.search("solo leveling", {"type": "manhwa"})
+    assert len(kr_res) == 1
+    assert kr_res[0].type == "manhwa"
+    assert kr_res[0].source_name == "Tappytoon"
+    assert kr_res[0].read_url == "https://www.tappytoon.com/en/book/solo-leveling-official"
+    assert kr_res[0].download_available is False
+
+    # Wikisource
+    ws = WikisourceProvider()
+    ws_client = MagicMock()
+    ws_client.__enter__.return_value = ws_client
+    ws_client.get.return_value = _mock_response(
+        200,
+        json_data={"query": {"search": [{"pageid": 42, "title": "The Art of War", "snippet": "Sun Tzu"}]}},
+    )
+    monkeypatch.setattr(ws, "make_client", lambda **kw: ws_client)
+    ws_res = ws.search("art of war")
+    assert len(ws_res) == 1 and ws_res[0].source_name == "Wikisource"

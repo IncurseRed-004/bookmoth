@@ -116,7 +116,7 @@ class GutendexProvider(BaseProvider):
             payload = resp.json()
 
         results = []
-        for raw in (payload.get("results") or [])[:15]:
+        for raw in (payload.get("results") or [])[:25]:
             normalized = self._normalize_item(raw)
             cache.set(f"provider_item:{normalized.id}", normalized, timeout=self.cache_ttl_seconds)
             results.append(normalized)

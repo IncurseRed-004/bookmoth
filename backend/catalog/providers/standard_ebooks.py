@@ -41,7 +41,7 @@ class StandardEbooksProvider(BaseProvider):
             if path not in seen:
                 seen.add(path)
                 paths.append(path)
-            if len(paths) >= 6:
+            if len(paths) >= 8:
                 break
         return paths
 
@@ -124,7 +124,7 @@ class StandardEbooksProvider(BaseProvider):
             resp = client.get(f"{self.BASE_URL}/ebooks", params={"query": query.strip()})
             if resp.status_code != 200:
                 return []
-            paths = self._parse_search_html(resp.text)[:4]
+            paths = self._parse_search_html(resp.text)[:8]
 
         if not paths:
             return []

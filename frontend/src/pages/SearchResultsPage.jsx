@@ -14,6 +14,8 @@ const CATEGORIES = [
   { id: "all", label: "All" },
   { id: "book", label: "Books" },
   { id: "comic", label: "Comics" },
+  { id: "manga", label: "Manga (EN)" },
+  { id: "manhwa", label: "Manhwa (EN)" },
   { id: "textbook", label: "Textbooks" },
   { id: "paper", label: "Research papers" },
   { id: "webnovel", label: "Web novels" },
@@ -28,6 +30,7 @@ export default function SearchResultsPage() {
   const yearRange = params.get("year") || "";
   const exact = params.get("exact") === "1";
   const sort = params.get("sort") || "best";
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
 
   const [draftQuery, setDraftQuery] = useState(query);
   const [viewMode, setViewMode] = useState("grid");
@@ -55,6 +58,9 @@ export default function SearchResultsPage() {
     } else {
       next.set(key, value);
     }
+    if (key !== "page") {
+      next.delete("page");
+    }
     setParams(next);
   };
 
@@ -62,9 +68,9 @@ export default function SearchResultsPage() {
   const yearTo = yearRange === "classic" ? "1950" : "";
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["search", query, type, lang, format, yearRange, exact, sort],
+    queryKey: ["search", query, type, lang, format, yearRange, exact, sort, page],
     queryFn: () =>
-      searchCatalog({ q: query, type, lang, format, yearFrom, yearTo, exact, sort }),
+      searchCatalog({ q: query, type, lang, format, yearFrom, yearTo, exact, sort, page }),
     enabled: Boolean(query.trim() || (type && type !== "all")),
     staleTime: 1000 * 60 * 5,
   });
@@ -196,11 +202,18 @@ export default function SearchResultsPage() {
         </div>
       </div>
 
-      {/* Web novels legal disclaimer when browsing webnovels */}
+      {/* Web novels / Manga / Manhwa legal notices */}
       {type === "webnovel" && (
         <div className="rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-3 text-sm text-[var(--bm-muted)]">
           <strong className="text-[var(--bm-ink)]">Web novels / Read online:</strong> Downloads
           depend on author permission / platform features. Bookmoth provides outbound links only.
+        </div>
+      )}
+      {(type === "manga" || type === "manhwa") && (
+        <div className="rounded-2xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-3 text-sm text-[var(--bm-muted)]">
+          <strong className="text-[var(--bm-ink)]">Official English-Translated {type === "manhwa" ? "Manhwa" : "Manga"}:</strong>{" "}
+          Links go directly to official licensed English publishers (MANGA Plus, WEBTOON, Tapas,
+          Tappytoon, VIZ) for legal reading online — no unofficial scanlations.
         </div>
       )}
 
@@ -295,6 +308,36 @@ export default function SearchResultsPage() {
                   onToast={showToast}
                 />
               ))}
+            </div>
+          )}
+
+          {data.total > (data.page_size || 30) && (
+            <div className="flex items-center justify-center gap-3 pt-4">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => {
+                  updateParam("page", page > 2 ? String(page - 1) : "");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-2 text-sm font-medium disabled:opacity-40 hover:border-[var(--bm-accent)] cursor-pointer disabled:cursor-not-allowed"
+              >
+                Previous
+              </button>
+              <span className="text-sm text-[var(--bm-muted)]">
+                Page {page} of {Math.ceil(data.total / (data.page_size || 30))}
+              </span>
+              <button
+                type="button"
+                disabled={page >= Math.ceil(data.total / (data.page_size || 30))}
+                onClick={() => {
+                  updateParam("page", String(page + 1));
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="rounded-xl border border-[var(--bm-border)] bg-[var(--bm-surface)] px-4 py-2 text-sm font-medium disabled:opacity-40 hover:border-[var(--bm-accent)] cursor-pointer disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
             </div>
           )}
         </>

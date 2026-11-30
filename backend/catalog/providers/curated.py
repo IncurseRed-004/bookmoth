@@ -66,7 +66,7 @@ class CuratedProvider(BaseProvider):
                 matched.append((max(title_score, subject_score) + token_hits * 5, row))
 
         matched.sort(key=lambda pair: pair[0], reverse=True)
-        return [self._to_normalized(row) for _, row in matched[:12]]
+        return [self._to_normalized(row) for _, row in matched[:20]]
 
     def get_item(self, external_id: str) -> NormalizedResult | None:
         row = CuratedResource.objects.filter(slug_id=external_id, is_active=True).first()

@@ -75,7 +75,7 @@ class DoabOpenBooksProvider(BaseProvider):
         params = {
             "search": query.strip(),
             "filter": "is_oa:true,type:book",
-            "per-page": 8,
+            "per-page": 15,
             "mailto": getattr(settings, "BOOKMOTH_CONTACT_EMAIL", "legal@bookmoth.example"),
         }
         with self.make_client(timeout=5.0) as client:

@@ -9,7 +9,7 @@ from typing import Any, Literal
 import httpx
 from django.conf import settings
 
-ItemType = Literal["book", "comic", "textbook", "paper", "webnovel"]
+ItemType = Literal["book", "comic", "manga", "manhwa", "textbook", "paper", "webnovel"]
 AccessType = Literal["direct", "account_required", "read_online", "borrow_only"]
 
 

@@ -158,6 +158,9 @@ def _browse_category(
     if req_type == "webnovel":
         items = PROVIDER_REGISTRY["webnovels"].search("", {"type": "webnovel"})
         sources_status = {"webnovels": "ok"}
+    elif req_type in ("manga", "manhwa"):
+        items = PROVIDER_REGISTRY["manga_manhwa"].search("", {"type": req_type})
+        sources_status = {"manga_manhwa": "ok"}
     elif req_type == "textbook":
         curated = CuratedProvider()
         rows = CuratedResource.objects.filter(type="textbook", is_active=True)
@@ -197,7 +200,7 @@ def search_all_providers(
     filters: dict[str, Any] | None = None,
     sort_by: str = "best",
     page: int = 1,
-    page_size: int = 20,
+    page_size: int = 30,
     allow_autocorrect: bool = True,
 ) -> dict[str, Any]:
     """Query matching providers in parallel, rank/deduplicate, autocorrect weak queries, and paginate."""

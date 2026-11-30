@@ -85,7 +85,7 @@ class OpenLibraryProvider(BaseProvider):
             return []
 
         fields = "key,title,author_name,first_publish_year,language,cover_i,ebook_access,public_scan_b,ia,subject"
-        url = f"{self.SEARCH_URL}?q={quote_plus(query.strip())}&limit=12&fields={fields}"
+        url = f"{self.SEARCH_URL}?q={quote_plus(query.strip())}&limit=20&fields={fields}"
 
         with self.make_client() as client:
             resp = client.get(url)

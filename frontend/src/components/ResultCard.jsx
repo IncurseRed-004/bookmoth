@@ -18,6 +18,8 @@ import { useLibrary } from "../hooks/useLibrary";
 const TYPE_LABELS = {
   book: "Book",
   comic: "Comic",
+  manga: "Manga (EN)",
+  manhwa: "Manhwa (EN)",
   textbook: "Textbook",
   paper: "Paper",
   webnovel: "Web novel",

@@ -11,6 +11,8 @@ const CATEGORIES = [
   { id: "all", label: "All" },
   { id: "book", label: "Books" },
   { id: "comic", label: "Comics" },
+  { id: "manga", label: "Manga (EN)" },
+  { id: "manhwa", label: "Manhwa (EN)" },
   { id: "textbook", label: "Textbooks" },
   { id: "paper", label: "Research papers" },
   { id: "webnovel", label: "Web novels" },
